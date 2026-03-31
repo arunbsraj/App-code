@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - GJAR</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            min-height: calc(100vh - 80px);
+        }
+        .sidebar {
+            background: var(--surface-color);
+            border-right: 1px solid var(--border-color);
+            padding: 2rem 0;
+        }
+        .sidebar-menu { list-style: none; }
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            padding: 1rem 2rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            border-left: 3px solid transparent;
+        }
+        .sidebar-menu li a:hover, .sidebar-menu li a.active {
+            background: rgba(43, 108, 176, 0.05);
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+        .sidebar-menu i { margin-right: 15px; width: 20px; }
+
+        .dashboard-content { padding: 2.5rem; background: var(--bg-color); }
+        .dash-card {
+            background: var(--surface-color);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th, .data-table td {
+            padding: 0.85rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.92rem;
+        }
+        .data-table th {
+            background: rgba(43, 108, 176, 0.05);
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+        .data-table tr:hover { background: rgba(43, 108, 176, 0.02); }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+
+        .action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: var(--transition);
+        }
+        .action-btn:hover { transform: scale(1.1); }
+        .btn-approve  { background: rgba(0, 255, 115, 0.1); color: #00ff73; border: 1px solid #00ff73; box-shadow: 0 0 10px rgba(0,255,115,0.2) inset; }
+        .btn-reject   { background: rgba(255, 0, 60, 0.1); color: #ff003c; border: 1px solid #ff003c; box-shadow: 0 0 10px rgba(255,0,60,0.2) inset; }
+        .btn-download { background: rgba(0, 119, 255, 0.1); color: #0077ff; border: 1px solid #0077ff; box-shadow: 0 0 10px rgba(0,119,255,0.2) inset; }
+        .btn-review   { background: rgba(244, 63, 94, 0.1); color: #f43f5e; border: 1px solid #f43f5e; box-shadow: 0 0 10px rgba(244,63,94,0.2) inset; }
+        .btn-delete   { background: rgba(255, 0, 60, 0.1); color: #ff003c; border: 1px solid #ff003c; box-shadow: 0 0 10px rgba(255,0,60,0.2) inset; }
+
+        .hidden { display: none; }
+
+        /* Stats row */
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: var(--surface-color);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+            border-left: 4px solid var(--secondary-color);
+        }
+        .stat-card h3 { font-size: 1.8rem; margin-bottom: 0.25rem; }
+        .stat-card p  { color: var(--text-secondary); font-size: 0.85rem; margin: 0; }
+
+        @media (max-width: 768px) {
+            .dashboard-layout { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="container" style="max-width: 100%;">
+            <nav style="padding: 0 1rem;">
+                <div class="logo">
+                    <a href="index.html" style="color: inherit;"><i class="fas fa-shield-alt"></i> GJAR Admin</a>
+                </div>
+                <div class="nav-links">
+                    <span id="welcomeUser" style="font-weight: 600; margin-right: 1rem;"></span>
+                    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode"><i class="fas fa-moon" id="themeIcon"></i></button>
+                    <button class="btn btn-outline" onclick="logout()">Logout</button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <ul class="sidebar-menu">
+                <li><a href="#" class="active" onclick="showAdminSection('admin-overview')"><i class="fas fa-chart-pie"></i> Overview</a></li>
+                <li><a href="#" onclick="showAdminSection('admin-articles')"><i class="fas fa-file-alt"></i> Submissions</a></li>
+                <li><a href="#" onclick="showAdminSection('admin-users')"><i class="fas fa-users"></i> Users</a></li>
+                <li><a href="#" onclick="showAdminSection('admin-emails')"><i class="fas fa-envelope"></i> Email Log</a></li>
+                <li><a href="#" onclick="showAdminSection('admin-profile')"><i class="fas fa-user"></i> Profile</a></li>
+            </ul>
+        </aside>
+
+        <main class="dashboard-content">
+
+            <!-- Overview -->
+            <section id="admin-overview" class="dash-card">
+                <h2>Admin Overview</h2>
+                <div class="admin-stats" style="margin-top: 1.5rem;">
+                    <div class="stat-card" style="border-left-color: var(--primary-color);">
+                        <h3 id="adminStatTotal">0</h3>
+                        <p>Total Submissions</p>
+                    </div>
+                    <div class="stat-card" style="border-left-color: var(--accent-color);">
+                        <h3 id="adminStatPending">0</h3>
+                        <p>Pending / Under Review</p>
+                    </div>
+                    <div class="stat-card" style="border-left-color: #00ff73;">
+                        <h3 id="adminStatAccepted">0</h3>
+                        <p>Accepted</p>
+                    </div>
+                    <div class="stat-card" style="border-left-color: #ff003c;">
+                        <h3 id="adminStatRejected">0</h3>
+                        <p>Rejected</p>
+                    </div>
+                    <div class="stat-card" style="border-left-color: var(--secondary-color);">
+                        <h3 id="adminStatUsers">0</h3>
+                        <p>Registered Users</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Articles Management -->
+            <section id="admin-articles" class="dash-card hidden">
+                <h2>Manage Submissions</h2>
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin: 1.5rem 0;">
+                    <div style="flex: 1; min-width: 200px; position: relative;">
+                        <i class="fas fa-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-light);"></i>
+                        <input type="text" id="adminSearchArticles" class="form-control" placeholder="Search by title, author, email..." style="padding-left: 2.5rem;" oninput="filterAdminArticles()">
+                    </div>
+                    <select id="adminFilterStatus" class="form-control" style="width: auto; min-width: 180px;" onchange="filterAdminArticles()">
+                        <option value="all">All Statuses</option>
+                        <option value="submitted">Submitted</option>
+                        <option value="under review">Under Review</option>
+                        <option value="accepted">Accepted</option>
+                        <option value="rejected">Rejected</option>
+                    </select>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Author Name</th>
+                                <th>Paper Title</th>
+                                <th>Email</th>
+                                <th>Submission Date</th>
+                                <th>Status</th>
+                                <th style="text-align: center;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminArticlesTableBody">
+                            <tr><td colspan="7" style="text-align:center;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Users Management -->
+            <section id="admin-users" class="dash-card hidden">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2>Manage Users</h2>
+                    <button class="btn btn-primary" onclick="openModal('adminCreateUserModal')"><i class="fas fa-user-plus"></i> Add New User</button>
+                </div>
+                <div style="overflow-x:auto; margin-top:1.5rem;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Joined</th>
+                                <th style="text-align: center;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminUsersTableBody">
+                            <tr><td colspan="6" style="text-align:center;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            </section>
+
+            <!-- Email Log -->
+            <section id="admin-emails" class="dash-card hidden">
+                <h2>Email Notification Log</h2>
+                <div style="overflow-x:auto; margin-top:1.5rem;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Recipient</th>
+                                <th>Subject</th>
+                                <th>Sent At</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminEmailsTableBody">
+                            <tr><td colspan="3" style="text-align:center;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Profile Section -->
+            <section id="admin-profile" class="dash-card hidden">
+                <h2>Profile Management</h2>
+                <form id="profileForm" onsubmit="updateProfile(event)">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="profileName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="profileEmail" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>New Password (Optional)</label>
+                        <input type="password" id="profilePassword" class="form-control" minlength="6" placeholder="Leave blank to keep current password">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Update Profile</button>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <!-- Article Details Modal -->
+    <div class="modal" id="articleDetailsModal">
+        <div class="modal-content" style="max-width: 550px;">
+            <div class="modal-header">
+                <h2>Article Details</h2>
+                <button class="close-modal" onclick="closeModal('articleDetailsModal')">&times;</button>
+            </div>
+            <form id="articleDetailsForm">
+                <input type="hidden" id="detailArticleId">
+                <div class="form-group">
+                    <label>Admin Notes / Comments</label>
+                    <textarea id="detailNotes" class="form-control" rows="3" placeholder="Internal notes..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Plagiarism Status</label>
+                    <select id="detailPlagiarism" class="form-control">
+                        <option value="not checked">Not Checked</option>
+                        <option value="clear">Clear</option>
+                        <option value="flagged">Flagged</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Volume</label>
+                    <input type="text" id="detailVolume" class="form-control" placeholder="e.g. 5">
+                </div>
+                <div class="form-group">
+                    <label>Issue Number</label>
+                    <input type="text" id="detailIssue" class="form-control" placeholder="e.g. 2">
+                </div>
+                <div style="display: flex; gap: 1rem;">
+                    <button type="submit" class="btn btn-primary" style="flex:1;">Save Details</button>
+                    <button type="button" class="btn btn-outline" style="flex:1;" onclick="publishArticle()"><i class="fas fa-globe"></i> Publish</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Article Reviews Modal -->
+    <div class="modal" id="adminReviewsModal">
+        <div class="modal-content" style="max-width: 650px;">
+            <div class="modal-header">
+                <h2>Editorial Feedback</h2>
+                <button class="close-modal" onclick="closeModal('adminReviewsModal')">&times;</button>
+            </div>
+            <div id="adminReviewsList" style="margin-top: 1rem;">
+                <!-- Reviews will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Create User Modal -->
+    <div class="modal" id="adminCreateUserModal">
+        <div class="modal-content" style="max-width: 450px;">
+            <div class="modal-header">
+                <h2>Add New User</h2>
+                <button class="close-modal" onclick="closeModal('adminCreateUserModal')">&times;</button>
+            </div>
+            <form id="adminCreateUserForm">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="adminNewUserName" class="form-control" required placeholder="Enter full name">
+                </div>
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="adminNewUserEmail" class="form-control" required placeholder="Enter email">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="adminNewUserPassword" class="form-control" required placeholder="Initial password">
+                </div>
+                <div class="form-group">
+                    <label>Assigned Role</label>
+                    <select id="adminNewUserRole" class="form-control">
+                        <option value="author">AUTHOR</option>
+                        <option value="editor">EDITOR</option>
+                        <option value="admin">ADMIN</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%; margin-top:1rem;">Create User Account</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Reset User Password Modal -->
+    <div class="modal" id="adminResetPasswordModal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2>Reset Password</h2>
+                <button class="close-modal" onclick="closeModal('adminResetPasswordModal')">&times;</button>
+            </div>
+            <p style="margin-bottom: 1rem; font-size: 0.9rem; color: var(--text-secondary);">
+                Set a new password for <strong id="resetTargetName"></strong>.
+            </p>
+            <form id="adminResetPasswordForm">
+                <input type="hidden" id="resetTargetUserId">
+                <div class="form-group">
+                    <label>New Password</label>
+                    <input type="password" id="adminNewResetPassword" class="form-control" required minlength="6" placeholder="Enter new password">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Save Password</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script type="module" src="js/app.js"></script>
+    <script>
+        window.showAdminSection = function(sectionId) {
+            document.querySelectorAll('.dash-card').forEach(s => s.classList.add('hidden'));
+            document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
+            document.getElementById(sectionId).classList.remove('hidden');
+            event.target.closest('a').classList.add('active');
+
+            if (sectionId === 'admin-articles') {
+                loadAdminArticles();
+            } else if (sectionId === 'admin-users') {
+                loadAdminUsers();
+            } else if (sectionId === 'admin-overview') {
+                loadAdminOverview();
+            } else if (sectionId === 'admin-emails') {
+                loadAdminEmails();
+            } else if (sectionId === 'admin-profile') {
+                loadProfileData();
+            }
+        }
+    </script>
+    <script>
+        window.toggleTheme = function() {
+            const html = document.documentElement;
+            const current = html.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            document.getElementById('themeIcon').className = next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+        };
+        (function() {
+            const saved = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', saved);
+            document.addEventListener('DOMContentLoaded', () => {
+                const icon = document.getElementById('themeIcon');
+                if (icon) icon.className = saved === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+            });
+        })();
+    </script>
+</body>
+</html>

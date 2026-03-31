@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor Dashboard - GJAR</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            min-height: calc(100vh - 80px);
+        }
+        .sidebar {
+            background: var(--surface-color);
+            border-right: 1px solid var(--border-color);
+            padding: 2rem 0;
+        }
+        .sidebar-menu { list-style: none; }
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            padding: 1rem 2rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            border-left: 3px solid transparent;
+        }
+        .sidebar-menu li a:hover, .sidebar-menu li a.active {
+            background: rgba(43, 108, 176, 0.05);
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+        .sidebar-menu i { margin-right: 15px; width: 20px; }
+
+        .dashboard-content { padding: 2.5rem; background: var(--bg-color); }
+        .dash-card {
+            background: var(--surface-color);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th, .data-table td {
+            padding: 0.85rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.92rem;
+        }
+        .data-table th {
+            background: rgba(43, 108, 176, 0.05);
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+
+        .action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: var(--transition);
+            background: var(--secondary-color);
+            color: white;
+        }
+        .action-btn:hover { background: var(--primary-color); }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="container" style="max-width: 100%;">
+            <nav style="padding: 0 1rem;">
+                <div class="logo">
+                    <a href="index.html" style="color: inherit;"><i class="fas fa-edit"></i> GJAR Editor</a>
+                </div>
+                <div class="nav-links">
+                    <span id="welcomeUser" style="font-weight: 600; margin-right: 1rem;"></span>
+                    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode"><i class="fas fa-moon" id="themeIcon"></i></button>
+                    <button class="btn btn-outline" onclick="logout()">Logout</button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <ul class="sidebar-menu">
+                <li><a href="#" class="active" onclick="showEditorSection('editor-pending')"><i class="fas fa-hourglass-half"></i> Pending Reviews</a></li>
+                <li><a href="#" onclick="showEditorSection('editor-history')"><i class="fas fa-history"></i> My History</a></li>
+                <li><a href="#" onclick="showEditorSection('editor-profile')"><i class="fas fa-user"></i> Profile</a></li>
+            </ul>
+        </aside>
+
+        <main class="dashboard-content">
+            <section id="editor-pending" class="dash-card">
+                <h2>Pending Peer Reviews</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Below are the articles assigned for review. Please identify any errors or required corrections.</p>
+                <div style="overflow-x:auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Author</th>
+                                <th>Paper Title</th>
+                                <th>Submission Date</th>
+                                <th style="text-align: center;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="editorArticlesTableBody">
+                            <tr><td colspan="5" style="text-align:center;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="editor-history" class="dash-card hidden">
+                <h2>Review History</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Track all your previous reviews and their current status below.</p>
+                <div style="overflow-x:auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Article ID</th>
+                                <th>Paper Title</th>
+                                <th>Review Date</th>
+                                <th>Admin Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="editorHistoryTableBody">
+                            <tr><td colspan="4" style="text-align:center;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="editor-profile" class="dash-card hidden">
+                <h2>Profile Management</h2>
+                <form id="profileForm" onsubmit="updateProfile(event)">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="profileName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="profileEmail" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>New Password (Optional)</label>
+                        <input type="password" id="profilePassword" class="form-control" minlength="6" placeholder="Leave blank to keep current password">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Update Profile</button>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <!-- Review Modal -->
+    <div class="modal" id="reviewModal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2>Submit Editorial Review</h2>
+                <button class="close-modal" onclick="closeModal('reviewModal')">&times;</button>
+            </div>
+            <form id="editorReviewForm">
+                <input type="hidden" id="reviewArticleId">
+                <div class="form-group">
+                    <label>Article Title</label>
+                    <p id="reviewArticleTitle" style="font-weight: 600; color: var(--primary-color); margin-bottom: 1rem;"></p>
+                </div>
+                <div class="form-group">
+                    <label>Identified Errors / Feedback (will be forwarded to author)</label>
+                    <textarea id="reviewText" class="form-control" rows="8" required placeholder="Describe the issues found in the paper..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Submit Review to Admin</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script type="module" src="js/app.js"></script>
+    <script>
+        window.showEditorSection = function(sectionId) {
+            document.querySelectorAll('.dash-card').forEach(s => s.classList.add('hidden'));
+            document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
+            document.getElementById(sectionId).classList.remove('hidden');
+            if (event.target.closest('a')) event.target.closest('a').classList.add('active');
+
+            if (sectionId === 'editor-pending') {
+                loadEditorArticles();
+            } else if (sectionId === 'editor-history') {
+                loadEditorHistory();
+            } else if (sectionId === 'editor-profile') {
+                loadProfileData();
+            }
+        }
+        
+        // Initial load
+        document.addEventListener('DOMContentLoaded', () => {
+             if (window.location.pathname.includes('editor.html')) {
+                // Now called via app.js
+            }
+        });
+    </script>
+    <script>
+        window.toggleTheme = function() {
+            const html = document.documentElement;
+            const current = html.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            document.getElementById('themeIcon').className = next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+        };
+        (function() {
+            const saved = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', saved);
+            document.addEventListener('DOMContentLoaded', () => {
+                const icon = document.getElementById('themeIcon');
+                if (icon) icon.className = saved === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+            });
+        })();
+    </script>
+</body>
+</html>

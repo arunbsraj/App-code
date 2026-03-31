@@ -1,0 +1,11 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /uploads/{allPaths=**} {
+      // Anyone can read (download) uploaded files since published articles are public
+      allow read: if true;
+      // Any authenticated user can upload files (for article submission)
+      allow write: if request.auth != null;
+    }
+  }
+}

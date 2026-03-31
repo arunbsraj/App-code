@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Function to check the user's role from their user document
+    function getUserRole() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) ? 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role : 'none';
+    }
+    
+    function isAdmin() {
+      return request.auth != null && getUserRole() == 'admin';
+    }
+    
+    function isEditor() {
+      return request.auth != null && (getUserRole() == 'editor' || getUserRole() == 'admin');
+    }
+
+    // --- Users Collection ---
+    match /users/{userId} {
+      // Users can read their own profile. Admins can read all.
+      allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      // Users can only create their own profile, and they are forced to be "author" by default
+      allow create: if request.auth != null && request.auth.uid == userId && request.resource.data.role == 'author';
+      // User can update their own profile (name, email). Admins can update roles.
+      allow update: if request.auth != null && ((request.auth.uid == userId && request.resource.data.role == resource.data.role) || isAdmin());
+      allow delete: if isAdmin();
+    }
+    
+    // --- Articles Collection ---
+    match /articles/{articleId} {
+      // Anyone can read published articles. Admins can read all. Editors can read those 'under review'. Authors can read their own.
+      allow read: if (resource.data.published == 1 && resource.data.status == 'accepted') ||
+                     (request.auth != null && (isAdmin() || (isEditor() && resource.data.status == 'under review') || resource.data.author_id == request.auth.uid));
+      
+      // Authenticated users can create articles
+      allow create: if request.auth != null && request.resource.data.author_id == request.auth.uid;
+      
+      // Authors can update their own article (needed to add the generated DOI right after creation). Admins can update everything.
+      allow update: if isAdmin() || (request.auth != null && resource.data.author_id == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+    
+    // --- Reviews Collection ---
+    match /reviews/{reviewId} {
+      // Everyone authenticated can read reviews (Admins can view all, Editors can view theirs, Authors need to see feedback)
+      allow read: if request.auth != null;
+      // Only Editors and Admins can create reviews
+      allow create: if isEditor();
+      allow update, delete: if isAdmin();
+    }
+  }
+}

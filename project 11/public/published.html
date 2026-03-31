@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Published Articles - GJAR</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav>
+                <div class="logo">
+                    <a href="index.html" style="color: inherit;"><i class="fas fa-book-open"></i> GJAR</a>
+                </div>
+                <ul class="nav-links">
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="published.html" style="color: var(--primary-color);">Published Articles</a></li>
+                    <li><button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode"><i class="fas fa-moon" id="themeIcon"></i></button></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section class="section">
+        <div class="container">
+            <h2 class="section-title">Published Articles</h2>
+            <div style="margin-bottom: 2rem; max-width: 500px; margin-left: auto; margin-right: auto; position: relative;">
+                <i class="fas fa-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-light);"></i>
+                <input type="text" id="searchPublished" class="form-control" placeholder="Search published articles..." style="padding-left: 2.5rem;" oninput="filterPublished()">
+            </div>
+            <div id="publishedList">
+                <p style="text-align: center; color: var(--text-secondary);"><i class="fas fa-spinner fa-spin"></i> Loading published articles...</p>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; 2026 Global Journal of Academic Research. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script type="module" src="js/app.js"></script>
+    <script>
+        window.renderPublished = function(articles) {
+            const container = document.getElementById('publishedList');
+            if (!articles || articles.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color: var(--text-secondary);">No published articles yet.</p>';
+                return;
+            }
+            container.innerHTML = articles.map(a => `
+                <div class="published-card fade-in-up">
+                    <h3>${a.title}</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 0.5rem;">${a.abstract || 'No abstract provided.'}</p>
+                    <div class="published-meta">
+                        <span><i class="fas fa-user"></i> ${a.author_name}</span>
+                        <span><i class="fas fa-fingerprint"></i> DOI: ${a.doi || 'Not Assigned'}</span>
+                        ${a.volume ? `<span><i class="fas fa-book"></i> Vol. ${a.volume}${a.issue ? ', Issue ' + a.issue : ''}</span>` : ''}
+                        <span><i class="fas fa-calendar"></i> ${new Date(a.submitted_at).toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric'})}</span>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        window.filterPublished = function() {
+            const q = document.getElementById('searchPublished').value.toLowerCase();
+            const filtered = (window._publishedArticles || []).filter(a =>
+                (a.title || '').toLowerCase().includes(q) ||
+                (a.author_name || '').toLowerCase().includes(q) ||
+                (a.doi || '').toLowerCase().includes(q)
+            );
+            window.renderPublished(filtered);
+        };
+
+        // Theme toggle
+        window.toggleTheme = function() {
+            const html = document.documentElement;
+            const current = html.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            document.getElementById('themeIcon').className = next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+        };
+        
+        (function() {
+            const saved = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', saved);
+            document.addEventListener('DOMContentLoaded', () => {
+                const icon = document.getElementById('themeIcon');
+                if (icon) icon.className = saved === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+            });
+        })();
+    </script>
+</body>
+</html>
